@@ -1,0 +1,52 @@
+name: Cross-platform builds
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: web
+            runner: ubuntu-latest
+            command: flutter build web --release
+            output: build/web
+          - target: macos
+            runner: macos-latest
+            command: flutter build macos --release
+            output: build/macos/Build/Products/Release/*.app
+          - target: ios
+            runner: macos-latest
+            command: flutter build ios --release --no-codesign
+            output: build/ios/iphoneos/Runner.app
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=${{ matrix.target }} --org tech.bnsh --project-name bnsh_tv .
+      - name: Configure macOS network entitlement
+        if: matrix.target == 'macos'
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          for p in Path('macos/Runner').glob('*.entitlements'):
+              data = plistlib.loads(p.read_bytes())
+              data['com.apple.security.network.client'] = True
+              p.write_bytes(plistlib.dumps(data))
+          PY
+      - run: rm -f test/widget_test.dart
+      - run: flutter pub get
+      - run: flutter test
+      - run: ${{ matrix.command }}
+      - name: Preserve Apple bundle permissions
+        if: matrix.target != 'web'
+        run: tar -czf bnsh-tv-${{ matrix.target }}.tar.gz ${{ matrix.output }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bnsh-tv-${{ matrix.target }}
+          path: ${{ matrix.target == 'web' && matrix.output || format('bnsh-tv-{0}.tar.gz', matrix.target) }}
+          if-no-files-found: error
