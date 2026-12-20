@@ -5,3 +5,12 @@
 - P1: Android TV D-pad focus, landscape and remote control; PiP and Chromecast.
 - P2: iOS build, signing and physical device testing.
 - Release gate: passing CI, signed package, documented device tests and no unresolved critical security issues. All gates currently OPEN.
+
+## Cross-platform expansion
+Android build #2 passed CI; user reports it works on device (detailed playback and security gates remain open).
+- P0: Preserve Android regression coverage; stable signing and versioned release artifacts.
+- P1: iOS and iPadOS, macOS and web: build CI, platform playback compatibility, adaptive layout, keyboard navigation, HTTPS/CORS handling, lifecycle and accessibility tests. Apple signing and provisioning required for distribution.
+- P1: Windows and Linux: evaluate a maintained desktop playback backend (media_kit or equivalent), package native runtime dependencies, test HLS, keyboard, resize and sleep/resume; produce installer and AppImage/DEB.
+- P1: Android TV, Google TV and Fire TV: launcher metadata, D-pad focus, back navigation, no touch dependency, ten-foot UI, physical remote tests.
+- P2: Apple TV native tvOS client; Samsung Tizen and LG webOS clients using shared catalogue contract. Verify SDK, device compatibility and store requirements separately.
+- Each target remains OPEN until CI, installable artifact, signature checks where applicable, and physical-device playback evidence pass. Track platform-specific codec, DRM, CORS and authorized-stream restrictions; never bypass them.
