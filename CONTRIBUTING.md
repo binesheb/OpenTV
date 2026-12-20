@@ -1,0 +1,2 @@
+# Contributing to OpenTV
+Read docs/PRD.md and docs/IMPLEMENTATION-ROADMAP.md before changes. Owner-authorized work goes directly to main; external contributors should coordinate changes. Link requirement IDs, add tests, run flutter analyze and flutter test, verify affected platform builds, document limitations. Never commit secrets, unauthorized playlists or proprietary assets. Preserve application ID and signing continuity. Report security issues privately to the maintainer; do not publish exploit details. License selection is pending; do not assume redistribution rights.
