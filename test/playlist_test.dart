@@ -7,4 +7,8 @@ void main() {
     expect(list.first.name, 'Channel A');
     expect(list.first.group, 'News');
   });
+  test('rejects embedded credentials and hostless URLs', () {
+    final list = parsePlaylist('#EXTM3U\n#EXTINF:-1,Private\nhttps://user:secret@example.com/live\n#EXTINF:-1,Hostless\nhttps:///live\n#EXTINF:-1,Public\nhttps://example.com/live');
+    expect(list.map((c) => c.name), ['Public']);
+  });
 }
