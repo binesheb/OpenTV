@@ -17,3 +17,6 @@ Android build #2 passed CI; user reports it works on device (detailed playback a
 
 ## PRD traceability
 Canonical requirements: [OpenTV PRD](PRD.md). M0: rebrand display name while preserving application ID; repository rename pending. M1: TV-02, TV-04, TV-05, TV-06. M2: TV-01, TV-03, TV-08, TV-10, TV-11. M3: TV-09. M4: TV-07, TV-12–TV-16. M5: native TV clients. M6: security and release gates. All milestones remain open pending verification.
+
+## PRD 1.1 competitive expansion
+TV-17/18: playlist and track controls; TV-19/20/21: programme overlay, authorized connectors and catch-up; TV-22/23: DVR and multiview; TV-24/25: playback tuning and health; TV-26/27/28: profiles, integrations and appliance mode. All OPEN. Every change must update affected README, PRD, roadmap, troubleshooting, release guidelines and security guidance as applicable; record evidence and residual risk. See [release guidelines](RELEASE-GUIDELINES.md).
