@@ -1,5 +1,5 @@
 # OpenTV — Product Requirements Document
-Version 1.0.0 | Product owner: BNSH Technologies | Status: approved name, proposed technical requirements
+Version 1.1.0 | Product owner: BNSH Technologies | Status: approved name, proposed technical requirements
 ## Vision
 One television experience across every screen. Free local-first player for authorized public and user-provided streams. No mandatory account, advertising or telemetry. No retransmission, DRM bypass or geographic restriction circumvention. Public availability does not establish authorization.
 ## Platform scope
@@ -37,3 +37,21 @@ Unit tests for parsers, identity, EPG, retries and persistence; widget tests for
 M0 preserve Android baseline and rebrand; M1 shared playback/catalogue architecture and regression suite; M2 mobile/desktop/web builds and adaptive UI; M3 TV remote experience; M4 EPG/recovery/casting/accessibility; M5 native TV clients; M6 security and distribution readiness. Each milestone requires linked roadmap issues, owner if known, acceptance evidence and residual risk.
 ## Governance
 Canonical implementation roadmap: docs/IMPLEMENTATION-ROADMAP.md. Track stable requirement IDs, issue severity, evidence, remediation, dependencies, status, verification and reviewer/date. Commit directly to main per owner preference. Never mark a platform ready based solely on CI. Preserve Android user-confirmed baseline. Naming conflict: OpenTV is used by existing television products; obtain trademark clearance before public distribution. Select open-source license after dependency and ownership review. Repository rename and automation migration require coordinated execution.
+
+## Competitive baseline (2026-12-21)
+References: https://tivimate.com/ ; https://play.google.com/store/apps/details?id=com.ottplay.ottplay ; https://www.sparkleplayer.com/ . Benchmark behavior, not proprietary code or assets.
+| ID | Priority | Requirement | Acceptance criteria |
+|---|---|---|---|
+| TV-17 | P0 | Multiple playlists, sorting, hiding, numbering | Import two sources, edit order, refresh without losing preferences |
+| TV-18 | P0 | Track and quality selection | Expose available audio, subtitle and quality tracks; clearly report unsupported controls |
+| TV-19 | P1 | Programme overlay and sleep timer | Show now/next, channel number and playback status; timer stops playback reliably |
+| TV-20 | P1 | Authorized provider connectors | Support documented Xtream/Stalker interfaces where authorized; protect credentials; no bypass |
+| TV-21 | P1 | Catch-up | Only display when source advertises authorized replay; seek within available window |
+| TV-22 | P1 | Timeshift and DVR | Explicit rights and storage checks, quotas, deletion, scheduled recording and recovery; no DRM bypass |
+| TV-23 | P2 | Multiview | Two or more independent authorized streams, single selected audio, bounded resource usage |
+| TV-24 | P1 | Playback tuning | Supported aspect ratio, hardware decoding, frame-rate and buffering options with safe defaults |
+| TV-25 | P1 | Channel health and bandwidth | Bounded checks, no credential leakage, distinguish unknown from unavailable; local bandwidth estimates |
+| TV-26 | P1 | Profiles and themes | Local profile isolation, accessible themes and language preferences |
+| TV-27 | P2 | Home media and tuner integration | Documented authorized Jellyfin, HDHomeRun and TVheadend integrations; explicit LAN consent |
+| TV-28 | P2 | Optional sync, radio and appliance mode | Opt-in encrypted sync design, audio-only lifecycle tests, Raspberry Pi compatibility assessment |
+All new requirements OPEN; prioritize reliability, EPG and playlist management before recording and multiview. Platform-specific capability and rights gates apply.
