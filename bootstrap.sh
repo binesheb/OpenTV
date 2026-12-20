@@ -16,7 +16,7 @@ for feature in ['android.hardware.touchscreen','android.software.leanback']:
     if not any(e.get(ns+'name')==feature for e in root.findall('uses-feature')):
         ET.SubElement(root,'uses-feature',{ns+'name':feature,ns+'required':'false'})
 app=root.find('application')
-app.set(ns+'label','BNSH TV')
+app.set(ns+'label','OpenTV')
 for activity in app.findall('activity'):
     for intent in activity.findall('intent-filter'):
         if any(e.get(ns+'name')=='android.intent.category.LAUNCHER' for e in intent.findall('category')):
