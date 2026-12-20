@@ -1,0 +1,2 @@
+# Security policy
+Report vulnerabilities privately through the repository maintainer or GitHub private vulnerability reporting if enabled. Include affected version, impact and redacted reproduction. Do not include credentials or personal data. Prioritize critical vulnerabilities and track remediation and verification in the canonical roadmap. Supported release versions will be listed once production releases exist. Authorized streams only; no DRM or access-control bypass.
