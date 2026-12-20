@@ -80,7 +80,7 @@ class _TelevisionState extends State<Television> {
     final categories=channels.map((c)=>c.group).where((g)=>g.isNotEmpty).toSet().toList()..sort();
     final visible=channels.where((c)=>(category.isEmpty||c.group==category)&&(!onlyFavorites||favorites.contains(c.url))&&'${c.name} ${c.group}'.toLowerCase().contains(query.toLowerCase())).toList();
     return Theme(data:ThemeData.dark(useMaterial3:true),child:Scaffold(backgroundColor:const Color(0xff101116),
-      appBar:full?null:AppBar(title:const Text('BNSH TV'),actions:[
+      appBar:full?null:AppBar(title:const Text('OpenTV'),actions:[
         IconButton(onPressed:()=>setState(()=>onlyFavorites=!onlyFavorites),icon:Icon(onlyFavorites?Icons.star:Icons.star_border)),
         IconButton(onPressed:()=>load(),icon:const Icon(Icons.refresh))]),
       body:SafeArea(child:Column(children:[
