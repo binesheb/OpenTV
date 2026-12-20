@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
@@ -10,7 +11,8 @@ class Television extends StatefulWidget {
 }
 class _TelevisionState extends State<Television> {
   final sources={'India':'countries/in','Malayalam':'languages/mal','Tamil':'languages/tam','Hindi':'languages/hin','English':'languages/eng','Worldwide':'index'};
-  String source='India', query='', error='';
+  String source='India', query='', error='', category='';
+  bool muted=false;
   List<Channel> channels=[];
   Set<String> favorites={};
   bool loading=true, tuning=false, full=false, onlyFavorites=false;
@@ -42,7 +44,7 @@ class _TelevisionState extends State<Television> {
       if(data==null)throw Exception('No cache');
       final list=parsePlaylist(data);
       if(!mounted||id!=loadId)return;
-      setState((){channels=list;loading=false;});
+      setState((){channels=list;category='';loading=false;});
       await p.setString('source',selected);
       if(resume!=null&&mounted&&id==loadId){for(final c in list){if(c.url==resume){await tune(c);break;}}}
     }catch(_){if(mounted&&id==loadId)setState((){loading=false;error='Unable to load channels. Retry using refresh.';});}
@@ -57,19 +59,26 @@ class _TelevisionState extends State<Television> {
     try{
       await next.initialize().timeout(const Duration(seconds:20));
       if(!mounted||id!=tuneId){await next.dispose();return;}
+      await next.setVolume(muted?0:1);
       await next.play();
       if(!mounted||id!=tuneId){await next.dispose();return;}
       next.addListener((){if(mounted&&player==next&&next.value.hasError&&error.isEmpty)setState(()=>error='Stream interrupted. Try another channel.');});
       setState((){player=next;tuning=false;});
-      final p=await SharedPreferences.getInstance();
-      if(id==tuneId)await p.setString('last',c.url);
+      try { final p=await SharedPreferences.getInstance();
+      if(id==tuneId)await p.setString('last',c.url); } catch (_) { /* Playback remains available. */ }
     }catch(_){await next.dispose();if(mounted&&id==tuneId)setState((){player=null;tuning=false;error='Channel unavailable. Try another stream.';});}
+  }
+  Future<void> toggleFull() async {
+    setState(()=>full=!full);
+    await SystemChrome.setEnabledSystemUIMode(full?SystemUiMode.immersiveSticky:SystemUiMode.edgeToEdge);
+    await SystemChrome.setPreferredOrientations(full?[DeviceOrientation.landscapeLeft,DeviceOrientation.landscapeRight]:[]);
   }
   void step(int delta){if(channels.isEmpty)return;final i=channels.indexOf(current??channels.first);tune(channels[(i+delta)%channels.length]);}
   Future<void> favorite(Channel c) async {setState((){if(!favorites.add(c.url))favorites.remove(c.url);});final p=await SharedPreferences.getInstance();await p.setStringList('favorites',favorites.toList());}
-  @override void dispose(){loadId++;tuneId++;player?.dispose();super.dispose();}
+  @override void dispose(){loadId++;tuneId++;player?.dispose();SystemChrome.setPreferredOrientations([]);SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);super.dispose();}
   @override Widget build(BuildContext context){
-    final visible=channels.where((c)=>(!onlyFavorites||favorites.contains(c.url))&&'${c.name} ${c.group}'.toLowerCase().contains(query.toLowerCase())).toList();
+    final categories=channels.map((c)=>c.group).where((g)=>g.isNotEmpty).toSet().toList()..sort();
+    final visible=channels.where((c)=>(category.isEmpty||c.group==category)&&(!onlyFavorites||favorites.contains(c.url))&&'${c.name} ${c.group}'.toLowerCase().contains(query.toLowerCase())).toList();
     return Theme(data:ThemeData.dark(useMaterial3:true),child:Scaffold(backgroundColor:const Color(0xff101116),
       appBar:full?null:AppBar(title:const Text('BNSH TV'),actions:[
         IconButton(onPressed:()=>setState(()=>onlyFavorites=!onlyFavorites),icon:Icon(onlyFavorites?Icons.star:Icons.star_border)),
@@ -81,19 +90,21 @@ class _TelevisionState extends State<Television> {
             IconButton(onPressed:()=>step(-1),icon:const Icon(Icons.skip_previous)),
             IconButton(onPressed:()async{final p=player;if(p!=null){if(p.value.isPlaying){await p.pause();}else{await p.play();}if(mounted)setState((){});}},icon:Icon(player?.value.isPlaying==true?Icons.pause:Icons.play_arrow)),
             Expanded(child:Text(current?.name??'Live TV',overflow:TextOverflow.ellipsis)),
+            IconButton(onPressed:() async {setState(()=>muted=!muted);await player?.setVolume(muted?0:1);},icon:Icon(muted?Icons.volume_off:Icons.volume_up)),
             IconButton(onPressed:()=>step(1),icon:const Icon(Icons.skip_next)),
-            IconButton(onPressed:()=>setState(()=>full=!full),icon:Icon(full?Icons.fullscreen_exit:Icons.fullscreen))
+            IconButton(onPressed:toggleFull,icon:Icon(full?Icons.fullscreen_exit:Icons.fullscreen))
           ])))
         ])))),
-        if(error.isNotEmpty)Padding(padding:const EdgeInsets.all(8),child:Text(error)),
+        if(error.isNotEmpty)Padding(padding:const EdgeInsets.all(8),child:Row(children:[Expanded(child:Text(error)),if(current!=null)TextButton(onPressed:()=>tune(current!),child:const Text('Retry'))])),
         if(!full)...[
           Padding(padding:const EdgeInsets.all(12),child:Row(children:[
             DropdownButton<String>(value:source,items:sources.keys.map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(s){if(s!=null){setState(()=>source=s);load();}}),
             const SizedBox(width:12),
             Expanded(child:TextField(onChanged:(s)=>setState(()=>query=s),decoration:const InputDecoration(hintText:'Search channels',prefixIcon:Icon(Icons.search))))
           ])),
+          if(categories.isNotEmpty) SizedBox(height:48,child:ListView(scrollDirection:Axis.horizontal,children:[for(final g in ['',...categories]) Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(g.isEmpty?'All':g),selected:category==g,onSelected:(_)=>setState(()=>category=g)))])),
           if(loading)const LinearProgressIndicator(),
-          Expanded(child:ListView.builder(itemCount:visible.length,itemBuilder:(context,i){final c=visible[i];return ListTile(selected:current?.url==c.url,leading:SizedBox(width:40,child:Text('${channels.indexOf(c)+1}')),title:Text(c.name),subtitle:Text(c.group),trailing:IconButton(onPressed:()=>favorite(c),icon:Icon(favorites.contains(c.url)?Icons.star:Icons.star_border)),onTap:()=>tune(c));}))
+          Expanded(child:ListView.builder(itemCount:visible.length,itemBuilder:(context,i){final c=visible[i];return ListTile(selected:current?.url==c.url,leading:SizedBox(width:48,child:Uri.tryParse(c.logo)?.scheme=='https'?Image.network(c.logo,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.tv)):const Icon(Icons.tv)),title:Text(c.name),subtitle:Text(c.group),trailing:IconButton(onPressed:()=>favorite(c),icon:Icon(favorites.contains(c.url)?Icons.star:Icons.star_border)),onTap:()=>tune(c));}))
         ]
       ]))));
   }
