@@ -20,3 +20,7 @@ Canonical requirements: [OpenTV PRD](PRD.md). M0: rebrand display name while pre
 
 ## PRD 1.1 competitive expansion
 TV-17/18: playlist and track controls; TV-19/20/21: programme overlay, authorized connectors and catch-up; TV-22/23: DVR and multiview; TV-24/25: playback tuning and health; TV-26/27/28: profiles, integrations and appliance mode. All OPEN. Every change must update affected README, PRD, roadmap, troubleshooting, release guidelines and security guidance as applicable; record evidence and residual risk. See [release guidelines](RELEASE-GUIDELINES.md).
+
+## Security verification — 2026-12-21
+- SEC-01 (medium): public playlist parser accepted URL userinfo, which could expose credentials through cached playlist or preferences. Reject userinfo in parsed channels (f5fb242); regression test e2ed2d1. Status IMPLEMENTED, verification pending CI. Raw catalogue cache, query tokens, redirects and logo URLs still require review; this fix does not establish stream authorization.
+- Baseline 03f5ff0: Android run 50666531119 and cross-platform run 50666531167 succeeded; APK artifact 17382922131 unexpired. Signature, independent archive verification and physical-device tests remain OPEN.
