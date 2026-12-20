@@ -15,7 +15,7 @@ List<Channel> parsePlaylist(String source) {
       logo = RegExp(r'tvg-logo="([^"]*)"').firstMatch(line)?.group(1) ?? '';
     } else if (line.isNotEmpty && !line.startsWith('#')) {
       final uri = Uri.tryParse(line);
-      if (name != null && name.isNotEmpty && uri != null && uri.host.isNotEmpty && ['http','https'].contains(uri.scheme)) {
+      if (name != null && name.isNotEmpty && uri != null && uri.host.isNotEmpty && uri.userInfo.isEmpty && ['http','https'].contains(uri.scheme)) {
         result.add(Channel(name, line, group, logo));
       }
       name = null;
