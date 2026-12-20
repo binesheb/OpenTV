@@ -14,3 +14,6 @@ Android build #2 passed CI; user reports it works on device (detailed playback a
 - P1: Android TV, Google TV and Fire TV: launcher metadata, D-pad focus, back navigation, no touch dependency, ten-foot UI, physical remote tests.
 - P2: Apple TV native tvOS client; Samsung Tizen and LG webOS clients using shared catalogue contract. Verify SDK, device compatibility and store requirements separately.
 - Each target remains OPEN until CI, installable artifact, signature checks where applicable, and physical-device playback evidence pass. Track platform-specific codec, DRM, CORS and authorized-stream restrictions; never bypass them.
+
+## PRD traceability
+Canonical requirements: [OpenTV PRD](PRD.md). M0: rebrand display name while preserving application ID; repository rename pending. M1: TV-02, TV-04, TV-05, TV-06. M2: TV-01, TV-03, TV-08, TV-10, TV-11. M3: TV-09. M4: TV-07, TV-12–TV-16. M5: native TV clients. M6: security and release gates. All milestones remain open pending verification.
