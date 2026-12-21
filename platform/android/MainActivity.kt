@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -30,6 +31,21 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tech.bnsh.bnsh_tv/playback")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "keepScreenOn") {
+                    result.notImplemented()
+                } else {
+                    val enabled = call.argument<Boolean>("enabled")
+                    if (enabled == null) {
+                        result.error("ARGUMENT", "Expected enabled boolean.", null)
+                    } else {
+                        if (enabled) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        result.success(null)
+                    }
+                }
+            }
         // Delete incomplete and stale downloads on a fresh activity.
         if (!running) updateDir.deleteRecursively()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tech.bnsh.bnsh_tv/updates")
@@ -227,6 +243,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         cancelled.set(true)
         worker.shutdownNow()
         super.onDestroy()

@@ -58,3 +58,6 @@ All new requirements OPEN; prioritize reliability, EPG and playlist management b
 
 ## UPD-01 — Android release updates
 Check the official repository for a newer Android release on launch and periodically while running. Expose automatic and preview check preferences, manual check, release notes, bounded direct APK download, cancellation, progress, integrity/identity/version verification and Android installer confirmation. Use the same signing identity for subsequent releases; never silently install. No non-Android auto-update claim. Acceptance and verification tracked in IMPLEMENTATION-ROADMAP.md.
+
+## TV-29 — Keep screen awake during Android playback
+Prevent ordinary screen timeout and automatic locking during foreground live video playback, in portrait and fullscreen. Restore the user's normal timeout on pause, stream failure, inactivity/background or disposal. Manual locking remains available. Do not change system timeout settings or request a wake-lock permission. Device acceptance: play beyond configured timeout, pause and wait for normal timeout, resume and repeat; verify background and failure recovery. Radio is out of scope for this release.

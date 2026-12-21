@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -5,12 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 import 'playlist.dart';
 import 'updates.dart';
+import 'screen_awake.dart';
 void main() => runApp(const MaterialApp(debugShowCheckedModeBanner:false, home: Television()));
 class Television extends StatefulWidget {
   const Television({super.key});
   @override State<Television> createState()=>_TelevisionState();
 }
-class _TelevisionState extends State<Television> {
+class _TelevisionState extends State<Television> with WidgetsBindingObserver {
   final sources={'India':'countries/in','Malayalam':'languages/mal','Tamil':'languages/tam','Hindi':'languages/hin','English':'languages/eng','Worldwide':'index'};
   String source='India', query='', error='', category='';
   bool muted=false;
@@ -20,7 +22,29 @@ class _TelevisionState extends State<Television> {
   Channel? current;
   VideoPlayerController? player;
   int loadId=0,tuneId=0;
-  @override void initState(){super.initState();restore();}
+  final screenAwake = PlaybackScreenAwake(
+    supported: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+  );
+  bool foreground = false;
+  @override void initState(){
+    super.initState();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+    restore();
+  }
+  @override void didChangeAppLifecycleState(AppLifecycleState state){
+    foreground = state == AppLifecycleState.resumed;
+    syncScreenAwake();
+  }
+  void syncScreenAwake(){
+    final value = player?.value;
+    screenAwake.update(
+      foreground: foreground,
+      playing: value?.isPlaying == true,
+      failed: value?.hasError == true,
+    );
+  }
   Future<void> restore() async {
     final p=await SharedPreferences.getInstance();
     if(!mounted)return;
@@ -54,6 +78,7 @@ class _TelevisionState extends State<Television> {
     final id=++tuneId;
     final old=player;
     setState((){current=c;player=null;tuning=true;error='';});
+    syncScreenAwake();
     await old?.dispose();
     if(!mounted||id!=tuneId)return;
     final next=VideoPlayerController.networkUrl(Uri.parse(c.url));
@@ -63,8 +88,13 @@ class _TelevisionState extends State<Television> {
       await next.setVolume(muted?0:1);
       await next.play();
       if(!mounted||id!=tuneId){await next.dispose();return;}
-      next.addListener((){if(mounted&&player==next&&next.value.hasError&&error.isEmpty)setState(()=>error='Stream interrupted. Try another channel.');});
+      next.addListener((){
+        if(!mounted || player != next)return;
+        syncScreenAwake();
+        if(next.value.hasError && error.isEmpty)setState(()=>error='Stream interrupted. Try another channel.');
+      });
       setState((){player=next;tuning=false;});
+      syncScreenAwake();
       try { final p=await SharedPreferences.getInstance();
       if(id==tuneId)await p.setString('last',c.url); } catch (_) { /* Playback remains available. */ }
     }catch(_){await next.dispose();if(mounted&&id==tuneId)setState((){player=null;tuning=false;error='Channel unavailable. Try another stream.';});}
@@ -76,7 +106,7 @@ class _TelevisionState extends State<Television> {
   }
   void step(int delta){if(channels.isEmpty)return;final i=channels.indexOf(current??channels.first);tune(channels[(i+delta)%channels.length]);}
   Future<void> favorite(Channel c) async {setState((){if(!favorites.add(c.url))favorites.remove(c.url);});final p=await SharedPreferences.getInstance();await p.setStringList('favorites',favorites.toList());}
-  @override void dispose(){loadId++;tuneId++;player?.dispose();SystemChrome.setPreferredOrientations([]);SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);super.dispose();}
+  @override void dispose(){WidgetsBinding.instance.removeObserver(this);foreground=false;syncScreenAwake();loadId++;tuneId++;player?.dispose();SystemChrome.setPreferredOrientations([]);SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);super.dispose();}
   @override Widget build(BuildContext context){
     final categories=channels.map((c)=>c.group).where((g)=>g.isNotEmpty).toSet().toList()..sort();
     final visible=channels.where((c)=>(category.isEmpty||c.group==category)&&(!onlyFavorites||favorites.contains(c.url))&&'${c.name} ${c.group}'.toLowerCase().contains(query.toLowerCase())).toList();
