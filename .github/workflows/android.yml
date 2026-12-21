@@ -10,9 +10,26 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: bash bootstrap.sh
+      - name: Build and test Android
+        shell: bash
+        env:
+          OPENTV_KEYSTORE_BASE64: ${{ secrets.OPENTV_KEYSTORE_BASE64 }}
+          OPENTV_KEYSTORE_PASSWORD: ${{ secrets.OPENTV_KEYSTORE_PASSWORD }}
+          OPENTV_KEY_ALIAS: ${{ secrets.OPENTV_KEY_ALIAS }}
+          OPENTV_KEY_PASSWORD: ${{ secrets.OPENTV_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$OPENTV_KEYSTORE_BASE64" ]]; then
+            umask 077
+            export OPENTV_KEYSTORE_PATH="$RUNNER_TEMP/opentv-release.jks"
+            trap 'rm -f "$OPENTV_KEYSTORE_PATH"' EXIT
+            printf '%s' "$OPENTV_KEYSTORE_BASE64" | base64 --decode > "$OPENTV_KEYSTORE_PATH"
+          fi
+          bash bootstrap.sh
       - name: Verify APK signature and checksum
         shell: bash
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.OPENTV_SIGNER_SHA256 }}
         run: |
           set -euo pipefail
           apk=build/app/outputs/flutter-apk/app-release.apk
@@ -20,8 +37,14 @@ jobs:
           test -n "$sdk"
           signer=$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)
           test -x "$signer"
-          "$signer" verify --verbose --print-certs "$apk"
-          sha256sum "$apk"
+          "$signer" verify --verbose --print-certs "$apk" | tee APK-SIGNATURE.txt
+          sha256sum "$apk" | tee SHA256SUMS.txt
+          if [[ -n "$EXPECTED_CERT_SHA256" ]]; then
+            actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' APK-SIGNATURE.txt)
+            test "$(printf '%s' "$EXPECTED_CERT_SHA256" | tr '[:upper:]' '[:lower:]' | tr -d ':')" = "$actual"
+          else
+            echo "Persistent signing identity has not been pinned; test artifact only."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: bnsh-tv-apk

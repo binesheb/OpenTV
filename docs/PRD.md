@@ -55,3 +55,6 @@ References: https://tivimate.com/ ; https://play.google.com/store/apps/details?i
 | TV-27 | P2 | Home media and tuner integration | Documented authorized Jellyfin, HDHomeRun and TVheadend integrations; explicit LAN consent |
 | TV-28 | P2 | Optional sync, radio and appliance mode | Opt-in encrypted sync design, audio-only lifecycle tests, Raspberry Pi compatibility assessment |
 All new requirements OPEN; prioritize reliability, EPG and playlist management before recording and multiview. Platform-specific capability and rights gates apply.
+
+## UPD-01 — Android release updates
+Check the official repository for a newer Android release on launch and periodically while running. Expose automatic and preview check preferences, manual check, release notes, bounded direct APK download, cancellation, progress, integrity/identity/version verification and Android installer confirmation. Use the same signing identity for subsequent releases; never silently install. No non-Android auto-update claim. Acceptance and verification tracked in IMPLEMENTATION-ROADMAP.md.

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 import 'playlist.dart';
+import 'updates.dart';
 void main() => runApp(const MaterialApp(debugShowCheckedModeBanner:false, home: Television()));
 class Television extends StatefulWidget {
   const Television({super.key});
@@ -86,6 +87,7 @@ class _TelevisionState extends State<Television> {
       body:SafeArea(child:Column(children:[
         Flexible(flex:full?3:1,fit:FlexFit.loose,child:AspectRatio(aspectRatio:16/9,child:ColoredBox(color:Colors.black,child:Stack(alignment:Alignment.center,children:[
           if(player!=null)Center(child:AspectRatio(aspectRatio:player!.value.aspectRatio,child:VideoPlayer(player!)))else if(tuning)const CircularProgressIndicator()else const Text('Select a channel'),
+          if(supportsUpdates) const Positioned(top:0,right:0,child:UpdateAction()),
           Positioned(bottom:0,left:0,right:0,child:Container(color:Colors.black54,child:Row(children:[
             IconButton(onPressed:()=>step(-1),icon:const Icon(Icons.skip_previous)),
             IconButton(onPressed:()async{final p=player;if(p!=null){if(p.value.isPlaying){await p.pause();}else{await p.play();}if(mounted)setState((){});}},icon:Icon(player?.value.isPlaying==true?Icons.pause:Icons.play_arrow)),

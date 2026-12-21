@@ -1,0 +1,76 @@
+name: Publish verified Android preview
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Android APK workflow run ID for the tested candidate
+        required: true
+        type: string
+      device_tested:
+        description: Confirm exact APK passed recorded device smoke and upgrade/migration tests
+        required: true
+        type: boolean
+        default: false
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: opentv-android-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: inputs.device_tested
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      EXPECTED_CERT_SHA256: ${{ vars.OPENTV_SIGNER_SHA256 }}
+    steps:
+      - name: Verify existing build and publish without rebuilding
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          expected=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr '[:upper:]' '[:lower:]' | tr -d ':')
+          [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+          # Never publish the original preview's debug signing identity.
+          test "$expected" != 7542ed11bf689728ca815f3f75497e173509bf0898ad09c3e0c8783117316d4e
+          run=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")
+          jq -e '.conclusion == "success" and .head_branch == "main" and .path == ".github/workflows/android.yml"' <<< "$run" >/dev/null
+          source=$(jq -r '.head_sha' <<< "$run")
+          [[ "$source" =~ ^[a-f0-9]{40}$ ]]
+          gh api "repos/$GH_REPO/contents/pubspec.yaml?ref=$source" --jq .content | base64 --decode > pubspec.yaml
+          version=$(sed -n 's/^version: //p' pubspec.yaml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]
+          tag="v${version%+*}"
+          build="${version##*+}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing overwrite."
+            exit 1
+          fi
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq length)" = 0
+          artifact=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "bnsh-tv-apk" and .expired == false)] | if length == 1 then .[0] else error("unique Android artifact required") end')
+          id=$(jq -r .id <<< "$artifact")
+          digest=$(jq -r .digest <<< "$artifact")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > artifact.zip
+          printf '%s  artifact.zip\n' "${digest#sha256:}" | sha256sum -c -
+          unzip -t artifact.zip
+          apk="OpenTV-Android-$tag.apk"
+          unzip -p artifact.zip app-release.apk > "$apk"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk"
+          signer=$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$signer"
+          "$signer" verify --verbose --print-certs "$apk" | tee APK-SIGNATURE.txt
+          test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' APK-SIGNATURE.txt)" = "$expected"
+          test "$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' APK-SIGNATURE.txt)" = 1
+          aapt="$(dirname "$signer")/aapt"
+          "$aapt" dump badging "$apk" | sed -n '1p' > APK-PACKAGE.txt
+          grep -F "name='tech.bnsh.bnsh_tv' versionCode='$build' versionName='${tag#v}'" APK-PACKAGE.txt
+          sha256sum "$apk" > SHA256SUMS.txt
+          printf 'Android preview %s\n\nSource: %s. Android workflow run: %s. APK signature and checksum verified at publication. Operator confirmed device testing. Use authorized streams only. Earlier debug-signed releases may require a one-time clean install; back up settings before uninstalling.\n' "$tag" "$source" "$RUN_ID" > RELEASE-NOTES.md
+          gh release create "$tag" "$apk" SHA256SUMS.txt APK-SIGNATURE.txt APK-PACKAGE.txt --target "$source" --title "OpenTV $tag — Android Preview" --notes-file RELEASE-NOTES.md --prerelease --latest=false
+          gh release view "$tag" --json url,isPrerelease,assets
