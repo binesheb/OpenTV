@@ -13,13 +13,20 @@ jobs:
       - name: Build and test Android
         shell: bash
         env:
+          EXPECTED_CERT_SHA256: ${{ vars.OPENTV_SIGNER_SHA256 }}
           OPENTV_KEYSTORE_BASE64: ${{ secrets.OPENTV_KEYSTORE_BASE64 }}
           OPENTV_KEYSTORE_PASSWORD: ${{ secrets.OPENTV_KEYSTORE_PASSWORD }}
           OPENTV_KEY_ALIAS: ${{ secrets.OPENTV_KEY_ALIAS }}
           OPENTV_KEY_PASSWORD: ${{ secrets.OPENTV_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [[ -n "$OPENTV_KEYSTORE_BASE64" ]]; then
+          if [[ -n "$EXPECTED_CERT_SHA256" || -n "$OPENTV_KEYSTORE_BASE64" || -n "$OPENTV_KEYSTORE_PASSWORD" || -n "$OPENTV_KEY_ALIAS" || -n "$OPENTV_KEY_PASSWORD" ]]; then
+            if [[ -z "$EXPECTED_CERT_SHA256" || -z "$OPENTV_KEYSTORE_BASE64" || -z "$OPENTV_KEYSTORE_PASSWORD" || -z "$OPENTV_KEY_ALIAS" || -z "$OPENTV_KEY_PASSWORD" ]]; then
+              echo "Incomplete persistent signing configuration; refusing to build."
+              exit 1
+            fi
+            expected=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+            [[ "$expected" =~ ^[a-f0-9]{64}$ ]] || { echo "Invalid pinned certificate fingerprint"; exit 1; }
             umask 077
             export OPENTV_KEYSTORE_PATH="$RUNNER_TEMP/opentv-release.jks"
             trap 'rm -f "$OPENTV_KEYSTORE_PATH"' EXIT
