@@ -1,0 +1,59 @@
+name: First OpenTV preview release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/first-release.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: opentv-first-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.1.0
+      SOURCE: 0b37987878d27f78a4a7213d9c1a661ed4c4a250
+      RUN_ID: '50689474697'
+      ARTIFACT_ID: '17392156293'
+    steps:
+      - name: Verify and publish already-built APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Do not rebuild or overwrite an existing version.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite"
+            exit 1
+          fi
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq 'length')" = 0
+          test "$(gh run view "$RUN_ID" --json conclusion,headSha --jq '.conclusion')" = success
+          test "$(gh run view "$RUN_ID" --json headSha --jq '.headSha')" = "$SOURCE"
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > artifact.zip
+          echo '3b70919caf486772dcfa609f945d14e0fab52915efdc6a5a476bf3053bbe1f41  artifact.zip' | sha256sum -c -
+          unzip -t artifact.zip
+          unzip -p artifact.zip app-release.apk > OpenTV-Android-v0.1.0.apk
+          echo '9dbd0ab30a214b3851f5e65dfb600c1894ffef06226515467e998671800036b9  OpenTV-Android-v0.1.0.apk' | sha256sum -c -
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk"
+          signer=$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$signer"
+          "$signer" verify --verbose --print-certs OpenTV-Android-v0.1.0.apk | tee APK-SIGNATURE.txt
+          sha256sum OpenTV-Android-v0.1.0.apk > SHA256SUMS.txt
+          cat > RELEASE-NOTES.md <<'EOF'
+          ## OpenTV v0.1.0 — Android preview
+          First test release of the former BNSH TV application. Includes live IPTV playback, language and category filters, channel logos, favorites, last-channel restoration, fullscreen controls, mute and retry, plus SEC-01 playlist parser hardening.
+          
+          Download the APK directly; use authorized streams only. This is a pre-release for testing, not a production-certified release.
+          
+          Source: 0b37987878d27f78a4a7213d9c1a661ed4c4a250. Original Android Actions run: 50689474697. The archive and APK checksums and APK signature were checked at publication. Production signing identity, detailed device testing, cached playlist security and stream authorization remain open. The original Android application ID is retained; a differently signed previous APK may prevent an in-place upgrade.
+          
+          iOS, macOS and web have prior compilation evidence but are not distributed in this preview. Windows, Linux and TV support remain in development.
+          EOF
+          gh release create "$TAG" OpenTV-Android-v0.1.0.apk SHA256SUMS.txt APK-SIGNATURE.txt --target "$SOURCE" --title "OpenTV v0.1.0 — Android Preview" --notes-file RELEASE-NOTES.md --prerelease --latest=false
+          gh release view "$TAG" --json url,isPrerelease,assets
