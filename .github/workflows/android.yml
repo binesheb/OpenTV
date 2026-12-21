@@ -11,6 +11,17 @@ jobs:
         with:
           channel: stable
       - run: bash bootstrap.sh
+      - name: Verify APK signature and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk"
+          signer=$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$signer"
+          "$signer" verify --verbose --print-certs "$apk"
+          sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
           name: bnsh-tv-apk
