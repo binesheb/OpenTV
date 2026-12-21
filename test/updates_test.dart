@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 Map<String, Object?> release(String tag, {bool preview = false, bool draft = false}) => {
   'tag_name': tag, 'prerelease': preview, 'draft': draft,
   'published_at': '2026-12-21T00:00:00Z', 'body': 'Changes',
-  'assets': [{
+  'assets': <Map<String, Object?>>[<String, Object?>{
     'name': 'OpenTV-Android-$tag.apk', 'state': 'uploaded', 'size': 52428800,
     'digest': 'sha256:${List.filled(64, 'a').join()}',
     'browser_download_url': 'https://github.com/binesheb/OpenTV/releases/download/$tag/OpenTV-Android-$tag.apk',
