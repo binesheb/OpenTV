@@ -11,6 +11,11 @@ on:
         required: true
         type: boolean
         default: false
+      prerelease:
+        description: Publish as a preview rather than a regular release
+        required: true
+        type: boolean
+        default: true
 permissions:
   actions: read
   contents: write
@@ -26,6 +31,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_ID: ${{ inputs.run_id }}
+      PRERELEASE: ${{ inputs.prerelease }}
       EXPECTED_CERT_SHA256: ${{ vars.OPENTV_SIGNER_SHA256 }}
     steps:
       - name: Verify existing build and publish without rebuilding
@@ -72,6 +78,11 @@ jobs:
           "$aapt" dump badging "$apk" | sed -n '1p' > APK-PACKAGE.txt
           grep -F "name='tech.bnsh.bnsh_tv' versionCode='$build' versionName='${tag#v}'" APK-PACKAGE.txt
           sha256sum "$apk" > SHA256SUMS.txt
-          printf 'Android preview %s\n\nSource: %s. Android workflow run: %s. APK signature and checksum verified at publication. Operator confirmed device testing. Use authorized streams only. Earlier debug-signed releases may require a one-time clean install; back up settings before uninstalling.\n' "$tag" "$source" "$RUN_ID" > RELEASE-NOTES.md
-          gh release create "$tag" "$apk" SHA256SUMS.txt APK-SIGNATURE.txt APK-PACKAGE.txt --target "$source" --title "OpenTV $tag — Android Preview" --notes-file RELEASE-NOTES.md --prerelease --latest=false
+          printf 'Android release %s\n\nSource: %s. Android workflow run: %s. APK signature and checksum verified at publication. Operator confirmed device testing. Use authorized streams only. Earlier debug-signed releases may require a one-time clean install; back up settings before uninstalling.\n' "$tag" "$source" "$RUN_ID" > RELEASE-NOTES.md
+          case "$PRERELEASE" in
+            true) release_flags=(--prerelease --latest=false); release_title="OpenTV $tag — Android Preview" ;;
+            false) release_flags=(--latest); release_title="OpenTV $tag — Android" ;;
+            *) echo "Invalid release classification"; exit 1 ;;
+          esac
+          gh release create "$tag" "$apk" SHA256SUMS.txt APK-SIGNATURE.txt APK-PACKAGE.txt --target "$source" --title "$release_title" --notes-file RELEASE-NOTES.md "${release_flags[@]}"
           gh release view "$tag" --json url,isPrerelease,assets
