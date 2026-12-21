@@ -66,13 +66,14 @@ AndroidRelease? selectRelease(Object? response, String installed, {required bool
   return best;
 }
 
-Future<AndroidRelease?> fetchUpdate(String installed, bool previews) async {
-  final client = http.Client();
+Future<AndroidRelease?> fetchUpdate(String installed, bool previews, {http.Client? client}) async {
+  final transport = client ?? http.Client();
   try {
     final request = http.Request('GET', Uri.parse(_api))
       ..followRedirects = false
-      ..headers['Accept'] = 'application/vnd.github+json';
-    final response = await client.send(request).timeout(const Duration(seconds: 15));
+      ..headers['Accept'] = 'application/vnd.github+json'
+      ..headers['User-Agent'] = 'OpenTV-Android-Updater';
+    final response = await transport.send(request).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) throw const FormatException('Release service unavailable');
     final bytes = <int>[];
     await for (final chunk in response.stream.timeout(const Duration(seconds: 15))) {
@@ -81,7 +82,7 @@ Future<AndroidRelease?> fetchUpdate(String installed, bool previews) async {
     }
     return selectRelease(jsonDecode(utf8.decode(bytes)), installed, previews: previews);
   } finally {
-    client.close();
+    if (client == null) transport.close();
   }
 }
 
@@ -155,7 +156,7 @@ class _UpdateActionState extends State<UpdateAction> with WidgetsBindingObserver
         ));
       }
     } catch (_) {
-      if (mounted) setState(() => _status = 'Could not check for updates. Try again.');
+      if (mounted) setState(() { _release = null; _status = 'Could not check for updates. Try again.'; });
     } finally {
       if (mounted) setState(() => _checking = false);
     }
