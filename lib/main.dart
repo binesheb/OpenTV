@@ -11,8 +11,9 @@ import 'screen_awake.dart';
 import 'radio_directory.dart';
 void main() => runApp(const MaterialApp(debugShowCheckedModeBanner:false, home: Television()));
 class Television extends StatefulWidget {
-  const Television({super.key, this.radioDirectory});
+  const Television({super.key, this.radioDirectory, this.fetchPlaylist});
   final RadioDirectory? radioDirectory;
+  final Future<http.Response> Function(Uri)? fetchPlaylist;
   @override State<Television> createState()=>_TelevisionState();
 }
 class _TelevisionState extends State<Television> with WidgetsBindingObserver {
@@ -69,7 +70,7 @@ class _TelevisionState extends State<Television> with WidgetsBindingObserver {
       final key='playlist-$selected';
       String? data;
       try{
-        final response=await http.get(Uri.parse('https://iptv-org.github.io/iptv/${sources[selected]}.m3u')).timeout(const Duration(seconds:20));
+        final response=await (widget.fetchPlaylist??http.get)(Uri.parse('https://iptv-org.github.io/iptv/${sources[selected]}.m3u')).timeout(const Duration(seconds:20));
         if(response.statusCode!=200||parsePlaylist(response.body).isEmpty)throw Exception('Playlist unavailable');
         data=response.body;
         await p.setString(key,data);

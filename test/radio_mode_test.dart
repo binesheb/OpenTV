@@ -1,12 +1,18 @@
-import 'dart:convert';
-
 import 'package:bnsh_tv/main.dart';
+import 'package:bnsh_tv/playlist.dart';
 import 'package:bnsh_tv/radio_directory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class WidgetTestDirectory extends RadioDirectory {
+  @override
+  Future<List<Channel>> search(RadioFilter filter,{String name=''}) async {
+    expect(filter.countryCode,'IN');
+    return const [Channel('Example Radio','https://example.com/audio','India • MP3','')];
+  }
+}
 
 void main(){
   testWidgets('Android switches between Radio and cached Live TV catalogue',(tester)async{
@@ -16,15 +22,10 @@ void main(){
       'favorites':['https://example.com/video.m3u8'],
       'update.automatic':false,
     });
-    final directory=RadioDirectory(client:MockClient((request)async{
-      if(request.url.path=='/json/servers')return http.Response('[]',200);
-      expect(request.url.queryParameters['countrycode'],'IN');
-      return http.Response(jsonEncode([{
-        'name':'Example Radio','url_resolved':'https://example.com/audio',
-        'lastcheckok':1,'country':'India','codec':'MP3',
-      }]),200);
-    }));
-    await tester.pumpWidget(MaterialApp(home:Television(radioDirectory:directory)));
+    await tester.pumpWidget(MaterialApp(home:Television(
+      radioDirectory:WidgetTestDirectory(),
+      fetchPlaylist:(_)async=>http.Response('unavailable',503),
+    )));
     await tester.pumpAndSettle();
     expect(find.text('Cached TV'),findsOneWidget);
     await tester.tap(find.text('Radio'));
