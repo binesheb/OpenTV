@@ -43,6 +43,16 @@ void main() {
     expect(calls, [true, false, true, false, true, false, true, false]);
   });
 
+  test('switching from TV to radio clears the flag, radio never enables it', () async {
+    final awake = PlaybackScreenAwake(supported: true);
+    awake.update(foreground: true, playing: true, failed: false);
+    awake.update(foreground: true, playing: true, failed: false, audioOnly: true);
+    awake.update(foreground: true, playing: true, failed: false, audioOnly: true);
+    awake.update(foreground: true, playing: true, failed: false);
+    await Future<void>.delayed(Duration.zero);
+    expect(calls, [true, false, true]);
+  });
+
   test('unsupported platforms do not invoke Android channel', () async {
     final awake = PlaybackScreenAwake(supported: false);
     awake.update(foreground: true, playing: true, failed: false);

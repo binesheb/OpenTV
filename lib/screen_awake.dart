@@ -17,9 +17,10 @@ class PlaybackScreenAwake {
     required bool foreground,
     required bool playing,
     required bool failed,
+    bool audioOnly = false,
   }) {
     if (!supported) return;
-    final enabled = foreground && playing && !failed;
+    final enabled = foreground && playing && !failed && !audioOnly;
     if (_requested == enabled) return;
     _requested = enabled;
     unawaited(_apply(enabled, ++_generation));

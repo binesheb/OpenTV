@@ -61,3 +61,6 @@ Check the official repository for a newer Android release on launch and periodic
 
 ## TV-29 — Keep screen awake during Android playback
 Prevent ordinary screen timeout and automatic locking during foreground live video playback, in portrait and fullscreen. Restore the user's normal timeout on pause, stream failure, inactivity/background or disposal. Manual locking remains available. Do not change system timeout settings or request a wake-lock permission. Device acceptance: play beyond configured timeout, pause and wait for normal timeout, resume and repeat; verify background and failure recovery. Radio is out of scope for this release.
+
+## TV-30 — Android foreground internet radio (v0.2.3)
+Independent Live TV / Radio mode, searchable community station directory, curated country and language filters, HTTPS streams only; play/pause, mute, station switching and errors. Stop prior media on mode change. Radio must not request the TV screen-awake flag. Preserve TV playlist preferences and updater/signing identity. Directory data is not a content license; use authorized streams. No click reporting, background service, lock-screen controls, favorites or non-Android radio support in this version. Search is bounded to 200 entries per request and uses trusted HTTPS Radio Browser mirrors.

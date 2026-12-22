@@ -1,6 +1,7 @@
 class Channel {
   final String name, url, group, logo;
-  const Channel(this.name, this.url, this.group, this.logo);
+  final bool hls;
+  const Channel(this.name, this.url, this.group, this.logo, {this.hls = false});
 }
 List<Channel> parsePlaylist(String source) {
   final result = <Channel>[];
