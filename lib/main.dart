@@ -173,7 +173,7 @@ class _TelevisionState extends State<Television> with WidgetsBindingObserver {
             IconButton(onPressed:()=>step(-1),icon:const Icon(Icons.skip_previous)),
             IconButton(onPressed:()async{final p=player;if(p!=null){if(p.value.isPlaying){await p.pause();}else{await p.play();}if(mounted)setState((){});}},icon:Icon(player?.value.isPlaying==true?Icons.pause:Icons.play_arrow)),
             Expanded(child:Text(current?.name??(radio?'Radio':'Live TV'),overflow:TextOverflow.ellipsis)),
-            IconButton(onPressed:() async {setState(()=>muted=!muted);await player?.setVolume(muted?0:1);},icon:Icon(muted?Icons.volume_off:Icons.volume_up)),
+            IconButton(tooltip: muted ? 'Unmute' : 'Mute', onPressed:() async {setState(()=>muted=!muted);await player?.setVolume(muted?0:1);},icon:Icon(muted?Icons.volume_off:Icons.volume_up)),
             IconButton(onPressed:()=>step(1),icon:const Icon(Icons.skip_next)),
             if(!radio)IconButton(onPressed:toggleFull,icon:Icon(full?Icons.fullscreen_exit:Icons.fullscreen))
           ])))
