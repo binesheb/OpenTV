@@ -278,7 +278,10 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           Text('${release.tag} · ${(release.size / 1048576).toStringAsFixed(1)} MB'),
           Text(release.notes),
         ],
-        if (c._checking || c._downloading) LinearProgressIndicator(value: c._checking ? null : c._progress),
+        if (c._checking || c._downloading) LinearProgressIndicator(
+          value: c._checking ? null : c._progress,
+          semanticsLabel: c._checking ? 'Checking for updates' : 'Downloading update',
+        ),
       ])),
       actions: [
         if (!busy) TextButton(onPressed: () => c._check(manual: true), child: const Text('Check now')),
