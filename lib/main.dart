@@ -72,6 +72,8 @@ class _TelevisionState extends State<Television> with WidgetsBindingObserver {
       try{
         final response=await (widget.fetchPlaylist??http.get)(Uri.parse('https://iptv-org.github.io/iptv/${sources[selected]}.m3u')).timeout(const Duration(seconds:20));
         if(response.statusCode!=200||parsePlaylist(response.body).isEmpty)throw Exception('Playlist unavailable');
+        // A superseded refresh must not replace the last good offline catalogue.
+        if(!mounted||id!=loadId)return;
         data=response.body;
         await p.setString(key,data);
       }catch(_){data=p.getString(key);}
